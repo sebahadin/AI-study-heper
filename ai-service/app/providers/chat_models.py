@@ -28,8 +28,9 @@ class ChatModels:
             limit = 400 if role == 'router' else self.settings.study_max_output_tokens if role == 'study' else self.settings.learning_max_output_tokens if role in ('assessment', 'coaching') else self.settings.chat_max_output_tokens
             if self.settings.chat_provider == 'openai':
                 from langchain_openai import ChatOpenAI
+                # Pin the transport for every role; model/tool inference must not select Responses.
                 self.clients[role] = ChatOpenAI(model=model, api_key=self.settings.openai_api_key, base_url='https://api.openai.com/v1',
-                    max_tokens=limit, timeout=45, max_retries=0, use_responses_api=True, store=False,
+                    max_tokens=limit, timeout=45, max_retries=0, use_responses_api=False, store=False,
                     reasoning_effort=self.settings.chat_reasoning_effort)
             else:
                 from langchain_anthropic import ChatAnthropic
