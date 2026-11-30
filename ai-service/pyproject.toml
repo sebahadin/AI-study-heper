@@ -1,7 +1,7 @@
 [project]
 name = "classmate-ai-service"
 version = "0.1.0"
-description = "Internal API and workflow contracts for Classmate's Python AI service."
+description = "Internal AI API, LangGraph study workflows and local retrieval for Classmate."
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1,<2",

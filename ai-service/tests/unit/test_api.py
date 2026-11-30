@@ -200,6 +200,6 @@ async def test_service_errors_and_framework_errors_share_the_envelope(client):
     assert response.headers["allow"] == "GET"
 
 
-async def test_api_docs_and_future_workflows_are_not_exposed(client):
+async def test_api_docs_and_undefined_routes_are_not_exposed(client):
     for path in ("/docs", "/redoc", "/openapi.json", "/internal/chat", "/internal/documents"):
         assert_error(await client.get(path, headers=AUTH), 404, "not_found")

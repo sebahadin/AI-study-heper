@@ -36,7 +36,7 @@ class ExtractedPdf(Contract):
 
 
 class PdfChunkingPolicy(Contract):
-    """Server-owned character limits; tune for the chosen embedding model later."""
+    """Initial character limits; the embedding adapter subsequently enforces token limits."""
 
     chunk_size: PositiveCount = DEFAULT_PDF_CHUNK_CHARACTERS
     chunk_overlap: Count = DEFAULT_PDF_CHUNK_OVERLAP

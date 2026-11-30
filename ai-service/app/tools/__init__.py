@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Authorized library, retrieval and learning tools."""

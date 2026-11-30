@@ -14,8 +14,8 @@ ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 class Settings(BaseSettings):
     """Load the shared root .env at app creation, with environment precedence.
 
-    Ignore other services' keys. Provider credentials are not needed or loaded
-    into fields until their adapters exist. Never reuse a provider/session key
+    Ignore other services' keys. Provider credentials are loaded separately by
+    ChatSettings only when the model adapters need them. Never reuse a provider/session key
     as the internal service credential.
     """
 

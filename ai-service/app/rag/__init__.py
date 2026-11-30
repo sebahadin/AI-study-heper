@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Source preparation, embeddings and authorized retrieval."""

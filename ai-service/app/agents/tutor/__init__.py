@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Source-grounded tutoring and streamed explanations."""

@@ -1,1 +1,1 @@
-"""Application policy defaults and future service configuration."""
+"""Shared configuration, policies and service boundaries."""

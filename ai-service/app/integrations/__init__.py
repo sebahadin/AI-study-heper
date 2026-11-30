@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Authenticated Express integration and private Chroma access."""

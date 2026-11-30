@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""LangGraph chat, study generation and learning workflows."""

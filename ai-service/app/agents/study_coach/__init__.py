@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Personalized study suggestions from authorized learning history."""

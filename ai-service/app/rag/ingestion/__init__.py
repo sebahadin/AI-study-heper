@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""PDF validation, extraction and source passage preparation."""

@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Recall flashcard generation from authorized excerpts."""

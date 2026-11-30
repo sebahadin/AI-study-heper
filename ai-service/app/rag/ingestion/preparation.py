@@ -1,4 +1,4 @@
-"""Prepare versioned PDF passages for a future indexer, without persistence."""
+"""Prepare versioned PDF passages for the indexing worker, without persistence."""
 
 from hashlib import sha256
 from importlib.metadata import version

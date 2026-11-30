@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Durable document indexing and completion delivery."""

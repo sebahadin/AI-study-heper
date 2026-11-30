@@ -1,19 +1,12 @@
-"""Check the agreements that future adapters and workers must preserve."""
+"""Validate the source, job and tool boundaries used by the running service."""
 
 import pytest
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from app.schemas.context import AuthorizedScope, ExecutionContext, SourceReference
 from app.schemas.evidence import Citation, EmbeddedChunk, Passage
-from app.schemas.jobs import (
-    CompletionAcknowledgement,
-    IndexingFailed,
-    IndexingReport,
-    IndexingSucceeded,
-    IngestionJob,
-    PdfLimits,
-)
-from app.schemas.tasks import TaskRequest, TaskResult
+from app.schemas.jobs import IngestionJob, PdfLimits
+from app.schemas.indexing import PdfIndexReceipt
 
 
 @pytest.fixture
@@ -74,73 +67,32 @@ def test_notes_use_paragraph_locators_without_invented_pages():
         Citation(chunk_id="chunk-1", source=source, locator="paragraph 2", page_start=1)
 
 
-def test_ready_report_round_trips_as_discriminated_json():
-    report = IndexingSucceeded(
-        job_id="job-1", document_id="pdf-1", source_version="v2",
-        expected_chunks=8, indexed_chunks=8, embedding_model="embedding-model-version",
-        index_version="index-v1",
+def test_verified_index_receipt_preserves_the_source_snapshot(source):
+    receipt = PdfIndexReceipt(
+        source=source, embedding_model="embedding-model-version", index_version="index-v1",
+        expected_chunks=8, indexed_chunks=8,
     )
-    adapter = TypeAdapter(IndexingReport)
-    parsed = adapter.validate_json(adapter.dump_json(report))
-    assert isinstance(parsed, IndexingSucceeded)
-    assert parsed.source_version == "v2"
+    parsed = PdfIndexReceipt.model_validate_json(receipt.model_dump_json())
+    assert parsed.source == source
     assert parsed.indexed_chunks == parsed.expected_chunks
+    assert "status" not in parsed.model_dump()  # Only Express can mark a source ready.
 
 
 @pytest.mark.parametrize("expected,indexed", [(8, 7), (8, 9), (0, 0)])
-def test_partial_empty_and_overcounted_indexes_cannot_report_ready(expected, indexed):
+def test_partial_empty_and_overcounted_indexes_cannot_return_a_receipt(source, expected, indexed):
     with pytest.raises(ValidationError):
-        IndexingSucceeded(
-            job_id="job-1", document_id="pdf-1", source_version="v1",
+        PdfIndexReceipt(
+            source=source, embedding_model="embedding-model-version", index_version="index-v1",
             expected_chunks=expected, indexed_chunks=indexed,
-            embedding_model="embedding-model-version", index_version="index-v1",
         )
 
 
-def test_failed_report_can_describe_partial_work_without_claiming_ready():
-    report = IndexingFailed(
-        job_id="job-1", document_id="pdf-1", source_version="v1",
-        indexed_chunks=3, error_code="EMBEDDING_UNAVAILABLE",
-        message="Embedding could not be completed.", retryable=True,
-    )
-    parsed = TypeAdapter(IndexingReport).validate_json(report.model_dump_json())
-    assert isinstance(parsed, IndexingFailed)
-    assert parsed.status == "failed"
-    assert parsed.indexed_chunks == 3
-
-
-def test_callback_body_cannot_supply_user_identity_or_arbitrary_fields():
+def test_worker_job_metadata_cannot_override_trusted_identity():
     with pytest.raises(ValidationError):
-        TypeAdapter(IndexingReport).validate_python({
-            "status": "failed", "job_id": "job-1", "document_id": "pdf-1",
-            "source_version": "v1", "error_code": "ERROR", "message": "Failed.",
-            "user_id": "forged-owner",
-        })
-
-
-@pytest.mark.parametrize("disposition", ["applied", "duplicate", "stale"])
-def test_acknowledgements_preserve_job_and_source_version(disposition):
-    acknowledgement = CompletionAcknowledgement(
-        job_id="job-1", document_id="pdf-1", source_version="v1", disposition=disposition,
-    )
-    assert acknowledgement.job_id == "job-1"
-    assert acknowledgement.source_version == "v1"
-
-
-def test_draft_result_requires_pending_proposal_instead_of_empty_success():
-    with pytest.raises(ValidationError):
-        TaskResult(task_id="task-1", status="draft_ready", text="Review these cards.")
-    result = TaskResult(
-        task_id="task-1", status="draft_ready", text="Review these cards.", proposal_id="proposal-1",
-    )
-    assert result.status != "completed"
-
-
-def test_task_requests_do_not_accept_identity_overrides():
-    with pytest.raises(ValidationError):
-        TaskRequest(task_id="task-1", specialist="tutor", goal="Explain this", user_id="forged-owner")
-    with pytest.raises(ValidationError):
-        TaskRequest(task_id="task-1", specialist="not-a-specialist", goal="Explain this")
+        IngestionJob(
+            job_id="job-1", document_id="pdf-1", source_version="v1", storage_key="private/pdf-1.pdf",
+            limits=PdfLimits(max_bytes=500000), user_id="forged-owner",
+        )
 
 
 @pytest.mark.parametrize("embedding", [(), (float("nan"),), (float("inf"),)])

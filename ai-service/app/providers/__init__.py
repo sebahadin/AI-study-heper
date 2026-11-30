@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Chat model adapters and local Hugging Face embeddings."""

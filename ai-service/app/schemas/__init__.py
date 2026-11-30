@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Validated application, model-output and retrieval contracts."""

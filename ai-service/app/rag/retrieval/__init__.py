@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Version-checked retrieval of authorized canonical passages."""

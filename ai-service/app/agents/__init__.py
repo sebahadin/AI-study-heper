@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Classmate assistant roles used by the LangGraph workflows."""

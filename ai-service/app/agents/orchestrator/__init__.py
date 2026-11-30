@@ -1,1 +1,1 @@
-"""Classmate AI service contracts and planned interfaces."""
+"""Structured routing and verified chat response composition."""
