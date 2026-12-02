@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
+from app.api.enrichment import router as enrichment_router
 from app.api.learning import router as learning_router
 from app.api.study import router as study_router
 from app.api.chat import router as chat_router
@@ -43,4 +44,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat_router)
     app.include_router(study_router)
     app.include_router(learning_router)
+    app.include_router(enrichment_router)
     return app

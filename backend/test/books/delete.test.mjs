@@ -12,7 +12,7 @@ describe('deleteBookAndCleanup', () => {
     expect(result.deletedCount).to.equal(1);
     expect(calls).to.deep.equal([
       ['book', { _id: 'book1', user: 'userX' }],
-      ['notes', { book: 'book1', user: 'userX' }, { $set: { book: null } }],
+      ['notes', { book: 'book1', user: 'userX' }, { $set: { book: null, noteType: 'note' } }],
       ['cards', { tags: 'book1', user: 'userX' }, { $pull: { tags: 'book1' } }],
     ]);
   });

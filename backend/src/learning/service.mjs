@@ -1,3 +1,5 @@
+import { DiscoverySession } from './enrichment.mjs';
+import { ResourceGrader } from './grader.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { Book, Course, Note, Document, Flashcard, StudyArtifact, Conversation } from '../db.mjs';
 import { QuizAttempt, QuizDefinition, LearningProfile } from './models.mjs';
@@ -10,7 +12,7 @@ const changed = () => { throw new ChatError(409, 'attempt_changed', 'This attemp
 const ids = values => [...new Set((values || []).map(String))];
 const intersects = (a, b) => a?.some(id => b.has(String(id)));
 export class LearningService {
-  constructor({ repository, client, chat }) { Object.assign(this, { repository, client, chat }); }
+  constructor({ repository, client, chat }) { Object.assign(this, { repository, client, chat }); this.grader = new ResourceGrader({ search: chat?.search, client }); }
   async start(user, body) {
     exact(body, ['requestId', 'studyId', 'manual', 'fromAttempt']);
     if (!uuid(body.requestId) || [body.studyId, body.manual, body.fromAttempt].filter(Boolean).length !== 1) { invalid(); }
@@ -73,39 +75,30 @@ export class LearningService {
     const row = await this.repository.owned(user, id); const q = row.questions.find(q => q.id === qid), answer = row.answers[qid];
     if (!q || q.kind === 'choice' || !answer?.submitted || answer.revealed) { invalid('Submit a written or code answer before requesting AI feedback.'); }
     const current = row.assessments[qid], now = this.repository.clock();
-    if (current?.status === 'ready' || current?.status === 'processing' && new Date(current.leaseUntil) > now) { return row; }
+    if (current?.status === 'ready' && current.outcome !== 'insufficient_evidence' || current?.status === 'processing' && new Date(current.leaseUntil) > now) { return row; }
     const leaseId = randomUUID(), leaseUntil = new Date(now.getTime() + ASSESSMENT_LEASE_MS), key = `assessments.${qid}`;
-    const claim = await QuizAttempt.findOneAndUpdate({ _id: id, user, $or: [{ [`${key}.status`]: { $ne: 'processing' } }, { [`${key}.leaseUntil`]: { $lte: now } }], [`${key}.status`]: { $ne: 'ready' } }, { $set: { [key]: { status: 'processing', leaseId, leaseUntil } } }, { new: true }).select('+questions').lean();
+    const claim = await QuizAttempt.findOneAndUpdate({ _id: id, user, $and: [{ $or: [{ [`${key}.status`]: { $ne: 'processing' } }, { [`${key}.leaseUntil`]: { $lte: now } }] }, { $or: [{ [`${key}.status`]: { $ne: 'ready' } }, { [`${key}.outcome`]: 'insufficient_evidence' }] }] }, { $set: { [key]: { status: 'processing', leaseId, leaseUntil } } }, { new: true }).select('+questions').lean();
     if (!claim) { return this.repository.owned(user, id); }
     const fence = { _id: id, user, [`${key}.leaseId`]: leaseId, [`${key}.leaseUntil`]: { $gt: this.repository.clock() } };
     try {
-      await this.chat.repository.quota(user, this.chat.dailyTurns, this.chat.globalTurns);
-      const result = await this.client.call('assess', { question: { kind: q.kind, prompt: q.prompt, referenceAnswer: q.referenceAnswer, rubric: q.rubric, language: q.language || '' }, answer: answer.value });
-      const assessment = this.validateAssessment(result, q);
-      const saved = await QuizAttempt.findOneAndUpdate({ ...fence, [`${key}.leaseUntil`]: { $gt: this.repository.clock() } }, { $set: { [key]: { ...assessment, status: 'ready', model: String(result.model || '').slice(0, 100), assessedAt: this.repository.clock() } } }, { new: true }).select('+questions').lean();
+      const assessment = await this.grader.assess(user, row, q, answer.value, () => this.chat.repository.quota(user, this.chat.dailyTurns, this.chat.globalTurns));
+      const saved = await QuizAttempt.findOneAndUpdate({ ...fence, [`${key}.leaseUntil`]: { $gt: this.repository.clock() } }, { $set: { [key]: { ...assessment, status: 'ready', model: assessment.model || '', assessedAt: this.repository.clock() } } }, { new: true }).select('+questions').lean();
       if (!saved) { changed(); } return saved;
     } catch (e) {
       await QuizAttempt.updateOne({ _id: id, user, [`${key}.leaseId`]: leaseId }, { $set: { [key]: { status: 'failed', error: e.code === 'daily_limit' ? 'Daily AI limit reached. Try again tomorrow.' : 'AI feedback was interrupted. Your answer is saved; retry when ready.' } } });
       throw e;
     }
   }
-  validateAssessment(result, q) {
-    if (!result || !Array.isArray(result.criteria) || result.criteria.length !== q.rubric.length || typeof result.feedback !== 'string' || !result.feedback.trim() || result.feedback.length > 3000) { throw new ChatError(503, 'assessment_invalid', 'The AI assessment could not be verified. Your answer is saved.'); }
-    const criteria = result.criteria.map((entry, i) => {
-      if (entry.index !== i || !Number.isInteger(entry.points) || entry.points < 0 || entry.points > q.rubric[i].maxPoints || typeof entry.reason !== 'string' || !entry.reason.trim() || entry.reason.length > 600) { throw new ChatError(503, 'assessment_invalid', 'The AI assessment could not be verified. Your answer is saved.'); }
-      return { description: q.rubric[i].description, maxPoints: q.rubric[i].maxPoints, points: entry.points, reason: entry.reason };
-    });
-    return { criteria, earned: criteria.reduce((sum, c) => sum + c.points, 0), feedback: result.feedback };
-  }
   async context(user, rawSelection = { library: true }) {
     const selection = parseSelection(rawSelection);
     // All candidates are re-read from MongoDB under the current owner. No external catalog is used.
-    const [courses, books, notes, documents, sets, attempts, conversations] = await Promise.all([
+    const [courses, books, notes, documents, sets, attempts, discoveries, conversations] = await Promise.all([
       Course.find({ user }).select('title description code').limit(200).lean(), Book.find({ user }).select('title author category description courses').limit(200).lean(),
       Note.find({ user }).select('title content courses book').sort({ updatedAt: -1 }).limit(200).lean(),
       Document.find({ user, status: 'uploaded' }).select('title courses book note').limit(200).lean(),
       StudyArtifact.find({ user, status: 'saved' }).select('kind title content.title content.citations request.selection').sort({ updatedAt: -1 }).limit(100).lean(),
       QuizAttempt.find({ user, status: 'completed' }).select('+questions').sort({ completedAt: -1 }).limit(40).lean(),
+      DiscoverySession.find({ user, status: 'ready', interests: { $ne: '' } }).select('interests selection').sort({ updatedAt: -1 }).limit(3).lean(),
       Conversation.find({ user }).select({ messages: { $slice: -12 }, title: 1, topic: 1, selection: 1 }).sort({ updatedAt: -1 }).limit(8).lean(),
     ]);
     const courseIds = new Set(selection.courses), bookIds = new Set([...selection.books, ...books.filter(b => intersects(b.courses, courseIds)).map(b => String(b._id))]);
@@ -113,6 +106,7 @@ export class LearningService {
     const documentIds = new Set([...selection.documents, ...documents.filter(d => bookIds.has(String(d.book)) || noteIds.has(String(d.note)) || intersects(d.courses, courseIds)).map(d => String(d._id))]);
     const match = associations => selection.library || intersects(associations?.courses, courseIds) || intersects(associations?.books, bookIds) || intersects(associations?.notes, noteIds) || intersects(associations?.documents, documentIds);
     const recent = attempts.filter(a => match(a.associations)).slice(0, 12);
+    const interestTopics = [...new Set(discoveries.filter(d => selection.library || match(d.selection)).map(d => d.interests))].slice(0, 3);
     const chatTopics = conversations.filter(c => selection.library || match(c.selection)).flatMap(c => [c.topic, ...c.messages.filter(m => m.role === 'user' && m.status === 'completed').map(m => m.content)]).filter(Boolean).slice(0, 6).map(s => s.slice(0, 240));
     const resources = [];
     const add = (rows, type, plural, predicate, hint) => { for (const r of rows.filter(predicate)) { resources.push({ id: `${type}:${r._id}`, type, title: (r.content?.title || r.title).slice(0, 200), href: `/${plural}/${r._id}`, hint: String(hint(r) || '').replace(/\s+/g, ' ').slice(0, 160) }); } };
@@ -122,13 +116,14 @@ export class LearningService {
     add(documents, 'document', 'documents', d => selection.library || documentIds.has(String(d._id)), () => 'Uploaded PDF');
     add(sets, 'study', 'study-tools', s => selection.library || match(s.request?.selection) || s.content?.citations?.some(c => (c.source.source_type === 'note' ? noteIds : documentIds).has(c.source.source_id)), s => s.kind);
     const history = recent.map(a => { const summary = summarize(a); return { id: String(a._id), title: a.title, completedAt: a.completedAt, ...summary, misses: summary.misses.slice(0, 5) }; });
-    const topics = [...history.flatMap(a => a.misses.map(m => m.topic)), ...chatTopics].join(' ').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
+    const topics = [...history.flatMap(a => a.misses.map(m => m.topic)), ...chatTopics, ...interestTopics].join(' ').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
     const words = new Set(topics.filter(t => !['the', 'and', 'what', 'with', 'this', 'that', 'which', 'from', 'your', 'for', 'how', 'are', 'was'].includes(t)));
     const rank = r => [...words].filter(word => `${r.title} ${r.hint}`.toLowerCase().includes(word)).length;
     resources.sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id));
     const catalog = resources.slice(0, 40);
-    const stats = { completed: recent.length, choiceCorrect: history.reduce((n, a) => n + a.choice.correct, 0), choiceAnswered: history.reduce((n, a) => n + a.choice.answered, 0), aiAssessed: history.reduce((n, a) => n + a.ai.graded, 0), aiEarned: history.reduce((n, a) => n + a.ai.earned, 0), aiPossible: recent.reduce((n, a) => n + a.questions.filter(q => a.assessments?.[q.id]?.status === 'ready').reduce((v, q) => v + possible(q), 0), 0) };
-    return { stats, attempts: history, chatTopics, resources: catalog, coverage: 'Up to 12 relevant recent completed attempts, six recent chat interests, and 40 current library resources.' };
+    const stats = { completed: recent.length, choiceCorrect: history.reduce((n, a) => n + a.choice.correct, 0), choiceAnswered: history.reduce((n, a) => n + a.choice.answered, 0), aiAssessed: history.reduce((n, a) => n + a.ai.graded, 0), aiEarned: history.reduce((n, a) => n + a.ai.earned, 0), aiPossible: recent.reduce((n, a) => n + a.questions.filter(q => a.assessments?.[q.id]?.status === 'ready' && a.assessments[q.id].outcome !== 'insufficient_evidence').reduce((v, q) => v + possible(q), 0), 0) };
+    const recentActivity = this.activity ? await this.activity.snapshot(user) : [];
+    return { stats, attempts: history, chatTopics, interestTopics, recentActivity, resources: catalog, coverage: 'Up to 12 relevant recent completed attempts, six recent chat interests, three declared study interests, and 40 current library resources.' };
   }
   validateCoaching(result, context) {
     const bad = () => { throw new ChatError(503, 'coaching_invalid', 'The study suggestions could not be verified. Try again later.'); };
@@ -142,7 +137,7 @@ export class LearningService {
   async dashboard(user) {
     const [context, active, profile] = await Promise.all([this.context(user), QuizAttempt.find({ user, status: 'in_progress' }).select('+questions').sort({ updatedAt: -1 }).limit(3).lean(), LearningProfile.findOne({ user }).lean()]);
     const currentIds = new Set(context.resources.map(r => r.id));
-    return { stats: context.stats, coverage: context.coverage, canCoach: !!(context.attempts.length || context.chatTopics.length), resume: active.map(a => publicAttempt(a, { brief: true })),
+    return { stats: context.stats, coverage: context.coverage, canCoach: !!(context.attempts.length || context.chatTopics.length || context.interestTopics.length), resume: active.map(a => publicAttempt(a, { brief: true })),
       revisit: context.attempts.flatMap(a => a.misses.map(m => ({ ...m, attemptId: a.id, title: a.title }))).slice(0, 5),
       recommendations: context.resources.slice(0, 3).map(r => ({ ...r, reason: 'A starting point from your own library.' })),
       coaching: profile?.result ? { ...profile.result, recommendations: profile.result.recommendations.filter(r => currentIds.has(r.id)).map(r => ({ ...context.resources.find(c => c.id === r.id), reason: r.reason })), generatedAt: profile.generatedAt, stale: profile.contextHash !== hash(context) } : null,
@@ -151,7 +146,7 @@ export class LearningService {
   }
   async coach(user) {
     const context = await this.context(user), contextHash = hash(context), now = this.repository.clock();
-    if (!context.attempts.length && !context.chatTopics.length) { invalid('Complete a quiz or start a study conversation to build your first study suggestions.'); }
+    if (!context.attempts.length && !context.chatTopics.length && !context.interestTopics.length) { invalid('Complete a quiz or start a study conversation to build your first study suggestions.'); }
     await LearningProfile.updateOne({ user }, { $setOnInsert: { user } }, { upsert: true }).catch(e => { if (e.code !== 11000) { throw e; } });
     const old = await LearningProfile.findOne({ user }).lean();
     if (old.contextHash === contextHash && old.result) { return this.dashboard(user); }

@@ -33,7 +33,8 @@ async def stream_study(*, request, models, retriever):
         overview=await tools['read_material_overview'].ainvoke({},config={'callbacks':[]})
         passages=tuple(Passage.model_validate(p) for p in overview['passages'])
         if request.instruction.strip() or request.topic.strip():
-            found=await tools['search_materials'].ainvoke({'query':(request.topic+' '+request.instruction).strip()[:2000],'limit':6},config={'callbacks':[]})
+            activity_focus=' '.join(a.title for a in request.activity[:3])
+            found=await tools['search_materials'].ainvoke({'query':(activity_focus+' '+request.topic+' '+request.instruction).strip()[:2000],'limit':6},config={'callbacks':[]})
             selected=EvidenceBundle.model_validate(found).passages
         else:selected=()
         result={};chars=0

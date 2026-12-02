@@ -3,6 +3,7 @@ from typing import Literal, Annotated
 from pydantic import Field, StrictInt, StrictBool, model_validator
 from app.schemas.base import Contract, Text
 from app.schemas.context import ExecutionContext
+from app.schemas.learning import RecentStudyActivity
 from app.schemas.chat import NumberedCitation
 from app.core.constants import DEFAULT_QUESTION_COUNT
 
@@ -83,6 +84,8 @@ class StudyDraft(Contract):
         return self
 
 class StudyRequest(Contract):
+    activity: tuple[RecentStudyActivity, ...] = Field(default=(), max_length=12)
+    previousQuestions: tuple[Annotated[str, Field(max_length=1000)], ...] = Field(default=(), max_length=9)
     kind: Kind
     instruction: str = Field(default='',max_length=4000)
     topic: str = Field(default='',max_length=120)

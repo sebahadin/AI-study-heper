@@ -1,3 +1,10 @@
+import { StudyActivityService, captureStudyActivity } from './learning/activity.mjs';
+import { AutomaticDiscovery } from './learning/automatic-discovery.mjs';
+import { createBookDiscoveryRouter } from './routes/book-discovery.mjs';
+import { HandwritingService } from './handwriting/service.mjs';
+import { createHandwritingRouter } from './routes/handwriting.mjs';
+import { R2Storage } from './integrations/r2.mjs';
+import { LearningEnrichment } from './learning/enrichment.mjs';
 import { LibraryService } from './library/service.mjs';
 import { createInternalLibraryRouter } from './routes/library.mjs';
 import { LearningRepository } from './learning/repository.mjs';
@@ -16,9 +23,9 @@ import express from 'express';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { settings } from './config.mjs';
+import { serveFrontend } from './public-site.mjs';
 import passport from './auth.mjs';
 import { connectDatabase } from './db.mjs';
 import { errorHandler } from './http.mjs';
@@ -32,7 +39,7 @@ import { createDocumentsRouter } from './routes/documents.mjs';
 import { createDocumentJobsRouter } from './routes/document-jobs.mjs';
 import { createDocumentJobService } from './documents/job-service.mjs';
 
-export function createApp({ sessionStore, frontendDirectory, documentService, documentJobsService, studySearchService, chatService, studyToolsService, learningService, libraryService, internalServiceToken = settings.aiServiceToken } = {}) {
+export function createApp({ sessionStore, frontendDirectory, documentService, documentJobsService, studySearchService, chatService, studyToolsService, learningService, libraryService, handwritingService, bookCatalog, internalServiceToken = settings.aiServiceToken } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (settings.production) {
@@ -45,11 +52,17 @@ export function createApp({ sessionStore, frontendDirectory, documentService, do
   chat.studyTools = studyTools;
   const learning = learningService || new LearningService({ repository: new LearningRepository(), chat, client: new AiLearningClient({ baseUrl: settings.aiServiceUrl, token: settings.aiServiceToken }) });
   chat.learning = learning;
+  learning.grader.search = search;
+  learning.activity = new StudyActivityService({ clock: () => learning.repository.clock() });
+  learning.enrichment = new LearningEnrichment({ learning, studyTools });
+  learning.discovery = new AutomaticDiscovery({ enrichment: learning.enrichment, activity: learning.activity, learning });
   const library = libraryService || new LibraryService(); chat.library = library;
   app.use('/internal/library', createInternalLibraryRouter(library, { token: internalServiceToken }));
   app.use('/internal/learning', createInternalLearningRouter(learning, { token: internalServiceToken }));
   app.use('/internal/retrieval', createInternalRetrievalRouter(search, { token: internalServiceToken }));
   app.use('/internal/document-jobs', createDocumentJobsRouter(jobs, { token: internalServiceToken }));
+  const frontend = frontendDirectory || fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
+  serveFrontend(app, frontend);
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
@@ -72,29 +85,22 @@ export function createApp({ sessionStore, frontendDirectory, documentService, do
   }));
   app.use(passport.initialize());
   app.use(passport.session());
+  app.use('/api', captureStudyActivity(learning.activity));
   app.use('/api/auth', authRoutes);
+  app.use('/api/handwriting', createHandwritingRouter(handwritingService || new HandwritingService({ client: new AiLearningClient({ baseUrl: settings.aiServiceUrl, token: settings.aiServiceToken }), storage: new R2Storage(settings.r2), learning })));
   app.use('/api/learning', createLearningRouter(learning));
   app.use('/api/chat', createChatRouter(chat));
   app.use('/api/study-tools', createStudyToolsRouter(studyTools));
   app.use('/api/study', createStudyRouter(search));
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/courses', coursesRoutes);
+  app.use('/api/book-discovery', createBookDiscoveryRouter(bookCatalog, learning));
   app.use('/api/books', booksRoutes);
   app.use('/api/notes', notesRoutes);
   app.use('/api/flashcards', flashcardsRoutes);
   app.use('/api/documents', createDocumentsRouter(documentService, jobs));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
 
-  const frontend = frontendDirectory || fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
-  if (existsSync(path.join(frontend, 'index.html'))) {
-    app.use(express.static(frontend));
-    app.get('/{*path}', (req, res, next) => {
-      if (path.extname(req.path)) {
-        return next();
-      }
-      res.sendFile(path.join(frontend, 'index.html'));
-    });
-  }
   app.use((_req, res) => res.status(404).json({ error: 'Not found.' }));
   app.use(errorHandler);
   return app;

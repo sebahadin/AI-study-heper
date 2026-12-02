@@ -116,7 +116,7 @@
   box-shadow: 0 2px 3px #0002, 0 18px 60px #0003;
   overflow-wrap: anywhere; color-scheme: light;
 }
-.note-paper-kicker { display: flex; justify-content: space-between; gap: 20px; color: #85828c; font-size: .625rem; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; margin-bottom: 32px; }
+.note-paper-kicker { display: flex; justify-content: space-between; gap: 20px; color: #6b6574; font-size: .625rem; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; margin-bottom: 32px; }
 .note-paper-kicker > span { max-width: 65%; }
 .note-paper-kicker > span:last-child { text-align: right; flex-shrink: 0; }
 .note-title-input, .note-document-title {
@@ -158,7 +158,7 @@
 .note-writing-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; color: #9f98a8; pointer-events: none; height: 0; font-style: italic; }
 .note-reading-content { min-height: 410px; white-space: pre-wrap; }
 .note-reading-content ul, .note-reading-content ol { white-space: normal; }
-.note-paper-footer { display: flex; justify-content: space-between; gap: 16px; font-size: .625rem; color: #8c8793; border-top: 1px solid #ebe7ed; margin-top: 40px; padding-top: 18px; }
+.note-paper-footer { display: flex; justify-content: space-between; gap: 16px; font-size: .625rem; color: #6b6574; border-top: 1px solid #ebe7ed; margin-top: 40px; padding-top: 18px; }
 .note-empty-preview { min-height: 410px; color: #92889d; font-style: italic; font-size: .95rem; }
 .note-bottom-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 0 24px 18px; color: #858da5; font-size: .6875rem; }
 .note-bottom-bar a { color: #b9a9d5; }
@@ -201,3 +201,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .note-mode-switch > * { transition: none; } }
 .motion-reduced .note-mode-switch > * { transition: none; }
+
+.note-example-import { display:flex; flex-direction:column; gap:8px; padding:18px 22px; margin-bottom:20px; border:1px solid var(--border); border-left:3px solid var(--primary); border-radius:8px; background:var(--surface); font-size:.85rem; }
+.note-example-import strong { font-weight:550; }
+.note-example-import span { color:var(--muted); line-height:1.8; }
+.note-example-import a { color:var(--primary); text-decoration:underline; }
+
+.note-transcription-source{padding:0 1.2rem;font-size:.75rem;line-height:1.9;color:var(--muted);overflow-wrap:anywhere}

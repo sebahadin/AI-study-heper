@@ -1,0 +1,96 @@
+.assessment-feedback {
+  min-width: 0;
+  margin-top: 1rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.assessment-feedback > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.assessment-feedback h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+.assessment-confidence {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+  color: var(--text);
+  background: var(--primary-wash);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.assessment-feedback p,
+.assessment-feedback .study-markdown,
+.assessment-criteria {
+  font-size: 0.83rem;
+  line-height: 1.8;
+}
+.assessment-feedback .assessment-evidence-reason,
+.assessment-feedback > small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+.assessment-criteria {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.assessment-criteria > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+}
+.assessment-criteria p { margin: 0.4rem 0; }
+.assessment-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.assessment-source-links a {
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--primary);
+  text-underline-offset: 0.2em;
+}
+.assessment-feedback > small { display: block; }
+.assessment-feedback > button { margin-top: 0.8rem; }
+.discovery-recall-form {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.2rem 0;
+}
+.discovery-recall-form label {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.discovery-recall-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--surface);
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+}
+.discovery-recall-form textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.discovery-recall-form > button { justify-self: start; }
+.discovery-recall-feedback { margin: 1rem 0; }
+.discovery-recall-feedback > details { font-size: 0.8rem; }
+.discovery-recall-feedback summary { cursor: pointer; padding: 0.6rem 0; }
+.discovery-recall-feedback .study-markdown pre { overflow-x: auto; max-width: 100%; }

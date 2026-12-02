@@ -23,10 +23,10 @@ export class R2Storage {
     return this.client;
   }
 
-  async signUpload(key, byteCount, expiresIn) {
+  async signUpload(key, byteCount, expiresIn, mediaType = 'application/pdf') {
     try {
       return await this.signer(this.configuredClient(), new PutObjectCommand({
-        Bucket: this.configuration.bucket, Key: key, ContentType: 'application/pdf', ContentLength: byteCount,
+        Bucket: this.configuration.bucket, Key: key, ContentType: mediaType, ContentLength: byteCount,
       }), { expiresIn, signableHeaders: new Set(['content-type', 'content-length']) });
     } catch { throw unavailable(); }
   }
@@ -67,11 +67,11 @@ export class R2Storage {
     }
   }
 
-  async putValidated(key, data) {
+  async putValidated(key, data, mediaType = 'application/pdf') {
     try {
       await this.configuredClient().send(new PutObjectCommand({
         Bucket: this.configuration.bucket, Key: key, Body: data,
-        ContentType: 'application/pdf', ContentLength: data.length,
+        ContentType: mediaType, ContentLength: data.length,
       }), { abortSignal: AbortSignal.timeout(20000) });
     } catch { throw unavailable(); }
   }

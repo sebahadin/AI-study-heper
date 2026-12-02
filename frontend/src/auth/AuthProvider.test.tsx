@@ -35,7 +35,7 @@ describe('authentication and protected pages', () => {
     const user = userEvent.setup();
     mount('/dashboard');
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Logout' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeVisible();
     expect(fetch).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
   });

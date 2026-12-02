@@ -2,6 +2,14 @@
 
 Classmate is a personal study app for books, notes, multiple-choice flashcards, and quizzes. Its frontend uses React, TypeScript, and Vite. Express provides JSON APIs, Passport authentication, and MongoDB access through Mongoose.
 
+## Public experience
+
+The homepage is available without an account. Explore the sample course at `/examples`: open its book and original two-page PDF, read or format a temporary note, flip recall cards, complete a five-question mixed-format quiz, and inspect citations in clearly labeled prepared AI examples. No live AI calls or application writes are made by the example. Edits and quiz progress stay in the current browser tab for up to 24 hours when session storage is available; Reset example restores the sample after confirmation.
+
+Keep this note carries an example draft through registration and login to the new-note editor. Review it and choose Save note to add it to your account. Example quiz results remain local. Help, Privacy, and Terms are public pages; contact currently links to the project’s GitHub support channel.
+
+The production build pre-renders the homepage, sample overview, help, privacy, and terms into readable HTML with page-specific metadata. Express serves public pages and assets before session lookups and keeps API authorization unchanged. Workspace screens, the rich-text editor, and the code editor load on demand. The included Express server handles the generated page routing; retain the entire `frontend/dist` directory when deploying.
+
 ## Repository structure
 
 ```text
@@ -43,7 +51,7 @@ Open `http://127.0.0.1:5173`. Vite uses port 5173 and reports an error if it is 
 
 If the Express port changes, update the Vite proxy target too. Set `CLIENT_ORIGIN` to the browser-facing frontend origin. Separate production origins would also require an explicit cookie/CORS configuration; the default setup serves the UI and API from one origin.
 
-PDFs and saved notes are indexed automatically. Open a material to see **Queued**, **Processing**, **Ready**, or an actionable failure with **Retry indexing**. Editing note text queues a new version. Removing a material immediately revokes access; the worker cleans up retrieval data and expired upload objects in the background. PDFs without extractable text remain readable, but need OCR support before they can be searched. The five-page policy is `MAX_PDF_PAGES` in `ai-service/app/core/constants.py`.
+PDFs and saved notes are indexed automatically. Open a material to see **Queued**, **Processing**, **Ready**, or an actionable failure with **Retry indexing**. Editing note text queues a new version. Removing a material immediately revokes access; the worker cleans up retrieval data and expired upload objects in the background. PDFs without extractable text remain readable. Use their handwriting conversion action to review a transcription and save a searchable digital note. The five-page policy is `MAX_PDF_PAGES` in `ai-service/app/core/constants.py`.
 
 Background verification requeues materials if their published Chroma passages are missing or corrupt. The worker uses local Hugging Face embeddings, with no LLM calls or remote embedding charges. MongoDB stores authoritative job state and canonical passages. Chroma and the worker outbox live in ignored `ai-service/.cache/`. In production, run the Chroma server and worker as supervised processes with persistent private storage. Keep Chroma off the public internet and restrict Express's `/internal/` endpoints to your services.
 
@@ -81,7 +89,7 @@ The default is five questions/cards, controlled by `DEFAULT_QUESTION_COUNT` in `
 
 Open **Your learning** to resume an unfinished quiz, review past results, revisit mistakes, and explore study suggestions. Saved AI quizzes and course/book flashcard quizzes keep their question snapshot, draft answers, submitted answers, review flags, and results in MongoDB. A quiz edit or deletion does not rewrite earlier attempts. Starting the same unchanged quiz resumes its unfinished attempt; **Try this quiz again** starts a fresh attempt after completion. Existing manual quizzes use up to 100 flashcards per attempt (`MAX_MANUAL_QUESTIONS`).
 
-Answers save as you work. This tab also keeps an interruption-recovery copy; a conflicting server revision requires your choice before restoration. Submitted answers are fixed for that attempt. Choice questions are scored in Express against the saved answer key. For written/code questions, choose **Submit & get AI feedback**, or submit for self-review and request assessment later. AI feedback includes points and reasons for each saved rubric criterion. Assessments are advisory; code is inspected and never executed. Revealed and unanswered questions earn no points, and the combined result remains provisional while submitted open answers await assessment.
+Answers save as you work. This tab also keeps an interruption-recovery copy; a conflicting server revision requires your choice before restoration. Submitted answers are fixed for that attempt. Choice questions are scored in Express against the saved answer key. For written/code questions, choose **Submit & get AI feedback**, or submit for self-review and request assessment later. AI grading checks the exact, currently authorized cited passages and the saved rubric, then shows a clear verdict, points, per-criterion source links, and High or Moderate confidence with a specific explanation. Confidence reflects evidence support, not a calibrated probability. Missing, changed, contradictory, or insufficient material leaves the answer ungraded rather than assigning zero; users can retry after restoring the sources. The question creator supplies or approves the expected answer; the grader accepts equivalent correct responses and can be confident when that reference and rubric are clear, including questions without attached passages. Code is inspected and never executed. Suggested flashcards also offer optional written answers, using the same grader and saved practice history; once a reference is revealed it cannot be counted as independent recall. Revealed and unanswered questions earn no points, and the combined result remains provisional while submitted open answers await assessment.
 
 The dashboard shows unfinished sessions and current library entry points without calling an LLM. **Prepare study suggestions** explicitly runs the coach and library recommender; unchanged results are cached. Suggestions use a bounded selection of relevant recent attempts and chat interests. Choice scores stay separate from AI assessments. Recommended IDs and links must resolve to the user's current owned catalog; external recommendations are disabled. Chat can also review performance or recommend materials within its selected study scope. Coaching prepares suggestions and never changes library content.
 
@@ -203,3 +211,13 @@ The catalog-routing regression uses synthetic records and opt-in real model call
 cd ai-service
 RUN_LIBRARY_LIVE_TEST=1 uv run --locked pytest tests/integration/test_library_chat_live.py
 ```
+
+### More ways to study
+
+- **Study suggestions:** three cited recall cards appear automatically in the top-right panel based on recent material visits, saved changes, chat and practice. No subject selection is required. A completed set refreshes after five minutes and three new study interactions. Unfinished sets persist across pages. Automatic generation is capped at six sets per day, with duplicate-view suppression and failure backoff. Adjust timing in `backend/src/learning/discovery-policy.mjs`.
+- **Quiz results:** get an automatic session report with optional AI interpretation, then choose **Try it again** for a targeted question. Reviews preserve the earlier answer and compare independently scored evidence, including partial rubric improvement. AI feedback remains advisory.
+- **Book summaries:** open a book to write a summary in the note editor or generate and review one from its available indexed material. Summaries appear together in the book’s study space.
+- **Handwriting:** open **Notes → Digitize** (`/notes/digitize`) or the conversion action on a saved PDF. Upload a PDF, JPEG, PNG or WebP privately to R2, request transcription, correct every page, and explicitly confirm saving a digital note. The note joins the existing indexing pipeline. Originals and unfinished review drafts remain private and can be removed independently. Photos are limited to 40 megapixels; the shared PDF page and byte limits still apply. A vision-capable configured study model is required.
+- **Book discovery:** open **Books → Discover**. Search phrases go to Open Library; notes, PDFs and chat history are not sent to the catalog. Only catalog records with titles and authors are shown, with a source link and check timestamp. Review and confirm before adding a book entry; book discovery does not provide full text. Existing library recommendations remain available.
+
+Python dependencies are locked in `ai-service/uv.lock`; run `uv sync --group dev` there after updating. All OpenAI calls, including image transcription, continue using Chat Completions with structured output.

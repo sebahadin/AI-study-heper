@@ -15,6 +15,7 @@ export interface Book extends BookRef {
   isFavorite?: boolean;
 }
 export interface Note {
+  noteType?: 'note' | 'book_summary';
   _id: string;
   title: string;
   content: string;
@@ -44,7 +45,7 @@ export interface MaterialConnections {
   books: Book[];
 }
 export interface BookDetailData { book: Book; related?: MaterialConnections }
-export interface NoteDetailData { note: Note; related?: MaterialConnections }
+export interface NoteDetailData { note: Note; related?: MaterialConnections; transcription?: {id:string;filename:string}|null }
 
 export interface IndexingState {
   status: 'not_requested' | 'not_available' | 'cancelled' | 'queued' | 'processing' | 'ready' | 'failed';

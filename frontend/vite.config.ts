@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  build: { manifest: true },
   server: {
     host: '127.0.0.1',
     // R2 permits this local origin; silently switching ports breaks direct uploads.

@@ -1,3 +1,4 @@
+import { studyMutation } from './studyActivity';
 import type { FieldErrors } from '../types';
 
 export class ApiError extends Error {
@@ -25,6 +26,7 @@ export async function api<T>(path: string, options: Omit<RequestInit, 'body'> & 
     }
     throw new ApiError(data.error || 'The request failed.', response.status, data.fields, data.code);
   }
+  if (studyMutation(path, init.method)) window.dispatchEvent(new Event('classmate:study-activity'));
   return data as T;
 }
 

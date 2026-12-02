@@ -36,14 +36,14 @@ export class StudyService {
     }
     return this.repository.list(user, query, association);
   }
-  async create(user, body) {
+  async create(user, body, internal = {}) {
     exact(body, ['requestId', 'kind', 'selection', 'topic', 'instruction', 'count', 'format']);
     if (!uuid(body.requestId) || !kinds.includes(body.kind) || typeof body.instruction !== 'string' || body.instruction.length > 2000 || body.format !== undefined && !formats.includes(body.format)) { fail(); }
     const fields = await this.chat.fields(user, { selection: body.selection, topic: body.topic ?? '' });
     let count = body.count;
     if (count === undefined) { count = (await this.client.config()).defaultCount; }
     if (!Number.isInteger(count) || count < 1 || count > 10) { fail(); }
-    const request = { kind: body.kind, selection: fields.selection, topic: fields.topic || '', instruction: body.instruction.trim(), count, format: body.format || 'auto' };
+    const request = { kind: body.kind, selection: fields.selection, topic: fields.topic || '', instruction: body.instruction.trim(), count, format: body.format || 'auto', ...(internal.activity?.length && { activity: internal.activity }), ...(internal.previousQuestions?.length && { previousQuestions: internal.previousQuestions }) };
     const row = await this.repository.create(user, body.requestId, request);
     if (row.status === 'deleted' || digest(row.request) !== digest(request)) { fail(409, 'request_conflict', 'Use a new request for a different draft.'); }
     return publicStudy(row);

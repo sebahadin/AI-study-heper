@@ -37,7 +37,7 @@ export function documentQuery(params: URLSearchParams) {
   return query.toString();
 }
 
-export function uploadPdf(intent: DocumentUploadIntent, file: File, signal: AbortSignal, progress: (percent: number) => void) {
+export function uploadPdf(intent: Pick<DocumentUploadIntent, 'upload'>, file: File, signal: AbortSignal, progress: (percent: number) => void) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) { reject(new DOMException('Upload stopped.', 'AbortError')); return; }
     const xhr = new XMLHttpRequest();

@@ -5,13 +5,9 @@ import { AuthProvider } from './auth/AuthProvider';
 import App from './App';
 import { applyTheme, readTheme } from './theme/preferences';
 import './styles/style.css';
-import './styles/courses.css';
 import './styles/flashcards.css';
-import './styles/study-workspace.css';
-import './styles/discovery.css';
 import './styles/themes.css';
 import './styles/tactile.css';
-import './styles/documents.css';
 
 applyTheme(readTheme());
 

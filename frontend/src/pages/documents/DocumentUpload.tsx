@@ -121,5 +121,5 @@ export function DocumentUpload() {
   const policy = useResource<{ policy: DocumentPolicy }>('/documents/policy');
   if (options.loading || policy.loading) return <Loading message="Preparing your upload space…" />;
   if (options.error || policy.error || !options.data || !policy.data) return <LoadError message={options.error || policy.error || 'Uploads could not load.'} retry={() => { options.reload(); policy.reload(); }} />;
-  return <UploadForm options={options.data} policy={policy.data.policy} />;
+  return <><p><Link className="text-link" to="/notes/digitize">Handwritten PDF or photo? Convert it to a digital note.</Link></p><UploadForm options={options.data} policy={policy.data.policy} /></>;
 }

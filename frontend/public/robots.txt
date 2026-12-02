@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /_pages/
+Disallow: /api/
+Disallow: /internal/
+Disallow: /login
+Disallow: /register
+Disallow: /dashboard
+Disallow: /courses
+Disallow: /books
+Disallow: /documents
+Disallow: /notes
+Disallow: /flashcards
+Disallow: /chat
+Disallow: /study-tools
+Disallow: /learning

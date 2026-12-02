@@ -22,6 +22,12 @@ async function noteFields(body, userId, partial = false) {
     }
     fields.book = bookId;
   }
+  if (!partial || Object.hasOwn(body || {}, 'noteType')) {
+    const kind = body?.noteType ?? 'note';
+    if (!['note', 'book_summary'].includes(kind)) { throw new HttpError(400, 'Choose a valid note type.'); }
+    if (kind === 'book_summary' && !fields.book && (!partial || Object.hasOwn(body || {}, 'book'))) { throw new HttpError(400, 'Link a book to your summary.'); }
+    fields.noteType = kind;
+  }
   return fields;
 }
 
@@ -42,7 +48,13 @@ router.get('/:id', async (req, res) => {
     .populate(coursePopulation(req.user._id)).populate(bookPopulation('book', req.user._id)).lean();
   if (!note) { throw new HttpError(404, 'Note not found.'); }
   const related = await noteConnections(note, req.user._id);
-  res.json({ note, related });
+  let transcription = null;
+  if (note.digitizationId) {
+    const { Digitization } = await import('../handwriting/service.mjs');
+    const scan = await Digitization.findOne({ _id: note.digitizationId, user: req.user._id, status: 'saved' }).select('filename').lean();
+    if (scan) { transcription = { id: String(scan._id), filename: scan.filename }; }
+  }
+  res.json({ note, related, transcription });
 });
 router.patch('/:id', async (req, res) => {
   const existing = await Note.findOne({ _id: req.params.id, user: req.user._id }).select('+sourceVersion');

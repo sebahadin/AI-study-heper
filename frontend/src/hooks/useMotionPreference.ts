@@ -4,7 +4,7 @@ export function useMotionPreference() {
   const [preference, setPreference] = useState(() => {
     try { return localStorage.getItem('classmate-motion') === 'off' ? 'off' : 'on'; } catch { return 'on'; }
   });
-  const [systemReduced, setSystemReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  const [systemReduced, setSystemReduced] = useState(() => typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false : false);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (!media) { return; }

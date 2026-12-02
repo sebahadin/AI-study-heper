@@ -1,3 +1,4 @@
+import { readExampleNoteForImport } from '../public/exampleSession';
 import { StudyChatLink } from '../../components/StudyChatLink';
 import { NoteConnections } from '../../components/ConnectedMaterials';
 import { LinkedDocuments } from '../../components/documents/DocumentCards';
@@ -21,16 +22,19 @@ function NoteForm({ note, books }: { note?: Note; books: Book[] }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const context = params.get('course') || '';
+  const isSummary = note?.noteType === 'book_summary' || (!note && params.get('summary') === '1');
+  const fromExample = !note && params.get('from') === 'example';
+  const [exampleDraft] = useState(() => fromExample ? readExampleNoteForImport() : null);
   const [courses, setCourses] = useState(note ? courseIds(note.courses) : context && context !== 'none' ? [context] : []);
   const bookId = typeof note?.book === 'string' ? note.book : note?.book?._id;
-  const [values, setValues] = useState({ title: note?.title || '', content: note?.content || '', contentHtml: note?.contentHtml || null as string | null, book: bookId || (!note ? params.get('book') : '') || '' });
+  const [values, setValues] = useState({ noteType: note?.noteType || (isSummary ? 'book_summary' : 'note'), title: note?.title || exampleDraft?.title || (isSummary ? `${books.find(b=>b._id===params.get('book'))?.title || 'Book'} · My summary` : ''), content: note?.content || exampleDraft?.content || '', contentHtml: note?.contentHtml || exampleDraft?.contentHtml || null as string | null, book: bookId || (!note ? params.get('book') : '') || '' });
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const [mode, setMode] = useState<'edit' | 'read'>('edit');
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!exampleDraft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fields, setFields] = useState<FieldErrors>({});
-  const editor = useNoteEditor(note || { content: '' }, (html, content) => {
+  const editor = useNoteEditor(note || exampleDraft || { content: '' }, (html, content) => {
     setValues((previous) => ({ ...previous, contentHtml: html, content })); setDirty(true);
     setFields((previous) => ({ ...previous, content: '' }));
   });
@@ -67,7 +71,9 @@ function NoteForm({ note, books }: { note?: Note; books: Book[] }) {
   const relatedBook = books.find((book) => book._id === values.book);
   const courseCount = new Set([...courses, ...courseIds(relatedBook?.courses)]).size;
   return <>
-    <PageHeader eyebrow="Your writing space" title={note ? 'Edit note' : 'Add a note'} description="Room to think. Tools to make your ideas stand out." />
+    <PageHeader eyebrow="Your writing space" title={isSummary ? 'Your book summary' : note ? 'Edit note' : 'Add a note'} description="Room to think. Tools to make your ideas stand out." />
+    {!note && !isSummary && <p><Link className="text-link" to="/notes/digitize">Have handwritten notes? Digitize a photo or PDF.</Link></p>}
+    {fromExample && <div className="note-example-import" role="status">{exampleDraft ? <><strong>Your example draft is ready to review.</strong><span>It has not been saved to your account. Check the title and text, then choose Save note to keep it.</span></> : <><strong>Your example draft is no longer available in this tab.</strong><span>Start a new note here, or <Link to="/examples?view=note">return to the example</Link>.</span></>}</div>}
     <form className="note-workspace" noValidate onSubmit={submit} onKeyDown={(event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
       <div className="note-commandbar">
         <Link to={context && context !== 'none' ? `/courses/${context}?tab=notes` : '/notes'} className="note-back-link">{context && context !== 'none' ? 'Back to course' : 'All notes'}</Link>
@@ -99,12 +105,13 @@ function NoteForm({ note, books }: { note?: Note; books: Book[] }) {
 
 export function NoteEditor() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const notes = useResource<{ note: Note }>(id ? `/notes/${id}` : null);
   const books = useResource<{ books: Book[] }>('/books');
   if (notes.loading || books.loading) { return <Loading />; }
   const error = notes.error || books.error;
   if (error || !books.data || (id && !notes.data)) { return <LoadError message={error || 'Could not load note editor.'} retry={() => { notes.reload(); books.reload(); }} />; }
-  return <NoteForm key={id || 'new'} note={notes.data?.note} books={books.data.books} />;
+  return <NoteForm key={id || (params.get('from') === 'example' ? 'example' : 'new')} note={notes.data?.note} books={books.data.books} />;
 }
 
 export function NoteDetail() {
@@ -127,6 +134,7 @@ export function NoteDetail() {
       <div className="note-commandbar"><Link to={context ? `/courses/${context}?tab=notes` : '/notes'} className="note-back-link">{context ? 'Back to course' : 'All notes'}</Link><div className="note-mode-switch" role="group" aria-label="Note mode"><Link to={`/notes/${note._id}/edit${context ? `?course=${context}` : ''}`}>Edit</Link><span aria-current="page">Read</span></div><Link className="btn primary" to={`/notes/${note._id}/edit${context ? `?course=${context}` : ''}`}><Icon name="note" size={16} />Edit note</Link></div>
       <div className="note-contextbar">{book ? <Link className="note-related-book" to={`/books/${book._id}`}><Icon name="book" size={16} />{book.title}</Link> : <span>Personal notebook</span>}<span className="note-context-hint">{saved ? `Saved ${new Date(saved).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Saved note'}</span></div>
       <StudyChatLink kind="note" id={note._id} />
+      {data.transcription&&<p className="note-transcription-source">From your reviewed handwriting · <Link to={`/notes/digitize/${data.transcription.id}`}>View transcription</Link> · <a href={`/api/handwriting/${data.transcription.id}/file`} target="_blank" rel="noopener noreferrer">Open original<span className="sr-only"> (new tab)</span></a></p>}
       <IndexingPanel key={note.updatedAt} kind="notes" id={note._id} />
       <div className="note-reader-courses"><CourseBadges courses={effectiveCourses(note)} /></div>
       <div className="note-canvas"><article className="note-paper is-reading" aria-label="Note document"><div className="note-paper-kicker"><span>{book?.title || 'Personal notebook'}</span><span>Reading mode</span></div><h2 className="note-document-title">{note.title}</h2><NoteDocument content={note.content} contentHtml={note.contentHtml} /><footer className="note-paper-footer"><span>{wordCount(note.content)} words</span><span>Classmate · Notes</span></footer></article></div>

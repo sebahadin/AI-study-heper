@@ -41,6 +41,7 @@ export function NoteList() {
   }
   return <>
     <PageHeader eyebrow="Think it through" title="Notes" description="Revisit an idea. Make a connection. Give your next thought some space." action={<Link className="btn primary" to={`/notes/add${courseQuery}`}><Icon name="edit" size={17} />Write a note</Link>} />
+    <p><Link className="text-link" to="/notes/digitize"><Icon name="file" size={17} /> Digitize handwritten notes</Link></p>
     <SavedStudySets kind="summary" course={course} />
     <CourseDiscovery kind="notes" value={course} onChange={changeCourse} />
     <div className="collection-toolbar"><SearchField label="Search notes" value={query} onChange={setQuery} /><label className="filter-select"><span className="sr-only">Filter notes by book</span><select value={bookFilter} onChange={event => setBookFilter(event.target.value)}><option value="">All notes</option><option value="standalone">Standalone notes</option>{books.map(book => <option key={book._id} value={book._id}>{book.title}</option>)}</select></label><span className="collection-count">{filtered.length} {filtered.length === 1 ? 'note' : 'notes'}</span></div>

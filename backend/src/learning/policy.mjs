@@ -28,7 +28,7 @@ export function summarize(row) {
     } else {
       ai.possible += max;
       if (done && !a.revealed) {
-        if (assessment?.status === 'ready') { ai.graded++; earned = assessment.earned; ai.earned += earned; needsReview = earned < max * .7; reason = needsReview ? 'AI assessment suggests another look' : ''; }
+        if (assessment?.status === 'ready' && assessment.outcome !== 'insufficient_evidence' && Number.isFinite(assessment.earned)) { ai.graded++; earned = assessment.earned; ai.earned += earned; needsReview = earned < max * .7; reason = needsReview ? 'AI assessment suggests another look' : ''; }
         else { ai.pending++; }
       }
     }
@@ -42,9 +42,10 @@ export function summarize(row) {
 export function publicAttempt(row, { brief = false, now = new Date() } = {}) {
   const summary = summarize(row);
   return { _id: String(row._id), title: row.title, origin: row.origin, studyId: row.studyId ? String(row.studyId) : null,
+    review: row.review ? { previousAttemptId: row.review.previousAttemptId, questionId: row.review.questionId } : null,
     status: row.status, revision: row.revision, position: row.position, marked: row.marked, createdAt: row.createdAt, updatedAt: row.updatedAt, completedAt: row.completedAt || null, summary,
     ...(!brief && { citations: row.citations, questions: row.questions.map(q => ({ id: q.id, kind: q.kind, prompt: q.prompt, options: q.options, language: q.language || '', starterCode: q.starterCode || '', citationNumbers: q.citationNumbers || [], maxPoints: possible(q),
       ...(row.answers?.[q.id]?.submitted || row.status === 'completed' ? { correctIndex: q.correctIndex, referenceAnswer: q.referenceAnswer, rubric: q.rubric, explanation: q.explanation } : {}) })),
-    answers: row.answers || {}, assessments: Object.fromEntries(Object.entries(row.assessments || {}).map(([id, a]) => [id, a.status === 'ready' ? { status: 'ready', earned: a.earned, criteria: a.criteria, feedback: a.feedback, model: a.model, assessedAt: a.assessedAt, label: 'AI assessment · may be imperfect' } : { status: a.status === 'processing' && new Date(a.leaseUntil) <= now ? 'interrupted' : a.status, error: a.error || null }])) }),
+    answers: row.answers || {}, assessments: Object.fromEntries(Object.entries(row.assessments || {}).map(([id, a]) => [id, a.status === 'ready' ? { status: 'ready', earned: a.earned, criteria: a.criteria, feedback: a.feedback, model: a.model, assessedAt: a.assessedAt, label: 'AI assessment', outcome: a.outcome || 'graded', verdict: a.verdict, confidence: a.confidence, confidenceReason: a.confidenceReason, basis: a.basis, citations: a.citations || [] } : { status: a.status === 'processing' && new Date(a.leaseUntil) <= now ? 'interrupted' : a.status, error: a.error || null }])) }),
   };
 }

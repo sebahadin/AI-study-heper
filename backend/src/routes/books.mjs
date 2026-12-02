@@ -1,6 +1,7 @@
 import express from 'express';
 import { materialConnections } from '../material-connections.mjs';
 import { courseFields, materialCourseFilter, coursePopulation } from '../course-materials.mjs';
+import { StudyArtifact } from '../db.mjs';
 import { Book, Note, Flashcard } from '../db.mjs';
 import { HttpError, requireAuth, text, validateId } from '../http.mjs';
 
@@ -8,7 +9,7 @@ export async function deleteBookAndCleanup(bookId, userId, deps = {}) {
   const { BookModel = Book, NoteModel = Note, FlashcardModel = Flashcard } = deps;
   const result = await BookModel.deleteOne({ _id: bookId, user: userId });
   if (result.deletedCount === 0) { return result; }
-  await NoteModel.updateMany({ book: bookId, user: userId }, { $set: { book: null } });
+  await NoteModel.updateMany({ book: bookId, user: userId }, { $set: { book: null, noteType: 'note' } });
   await FlashcardModel.updateMany({ tags: bookId, user: userId }, { $pull: { tags: bookId } });
   return result;
 }
@@ -45,6 +46,12 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const book = await Book.create({ ...bookFields(req.body), ...await courseFields(req.body, req.user._id), user: req.user._id });
   res.status(201).json({ book });
+});
+router.get('/:id/summaries', async (req, res) => {
+  if (!await Book.exists({ _id: req.params.id, user: req.user._id })) { throw new HttpError(404, 'Book not found.'); }
+  const notes = await Note.find({ user: req.user._id, book: req.params.id, noteType: 'book_summary' }).select('title updatedAt').sort({ updatedAt: -1 }).lean();
+  const generated = await StudyArtifact.find({ user: req.user._id, status: 'saved', kind: 'summary', 'request.selection.books': req.params.id }).select('title updatedAt').sort({ updatedAt: -1 }).limit(50).lean();
+  res.json({ summaries: [...notes.map(n => ({ ...n, href: `/notes/${n._id}`, origin: 'Written by you' })), ...generated.map(n => ({ ...n, href: `/study-tools/${n._id}`, origin: 'AI-assisted summary' }))] });
 });
 router.get('/:id', async (req, res) => {
   const book = await Book.findOne({ _id: req.params.id, user: req.user._id }).populate(coursePopulation(req.user._id)).lean();

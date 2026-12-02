@@ -1,0 +1,147 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (Binary search field notes)
+/Author (Classmate)
+/Subject (Original sample course reading)
+/Creator (Classmate)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 2
+/Kids [ 7 0 R 9 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Times-Roman
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica-Bold
+>>
+endobj
+7 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+/F3 6 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 8 0 R
+>>
+endobj
+8 0 obj
+<<
+/Length 1948
+>>
+stream
+q 0.987 0.980 0.962 rg 0 0 612 792 re f Q
+q 0.80 0.75 0.84 RG 0.6 w 52 716 m 560 716 l S Q
+BT /F3 9 Tf 0.39 0.31 0.47 rg 1 0 0 1 52 743 Tm (CLASSMATE  /  FIELD NOTES) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 486 743 Tm (PAGE 1 OF 2) Tj ET
+BT /F2 42 Tf 0.58 0.51 0.65 rg 1 0 0 1 52 663 Tm (01) Tj ET
+BT /F2 25 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 615 Tm (The idea: keep the useful half) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 565 Tm (Binary search finds a target in a sorted list. Compare the middle value with) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 546 Tm (the target. Equal values mean the target has been found. If the middle value is) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 527 Tm (smaller, discard that value and everything to its left. If it is larger,) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 508 Tm (discard that value and everything to its right.) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 469 Tm (Track the remaining interval with inclusive left and right boundaries. Continue) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 450 Tm (while left is less than or equal to right. Each comparison roughly halves the) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 431 Tm (candidates, giving O\(log n\) comparisons when accessing a middle element is) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 412 Tm (constant time.) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 373 Tm (The sorted order makes discarding half safe: every earlier value is no greater) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 354 Tm (than the middle value, and every later value is no smaller. The same reasoning) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 335 Tm (does not hold for an unsorted list.) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 52 69 Tm (Original educational sample by Classmate.) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 52 53 Tm (Binary search field notes / CS 101 / Search, step by step) Tj ET
+endstream
+endobj
+9 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+/F3 6 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 10 0 R
+>>
+endobj
+10 0 obj
+<<
+/Length 1621
+>>
+stream
+q 0.987 0.980 0.962 rg 0 0 612 792 re f Q
+q 0.80 0.75 0.84 RG 0.6 w 52 716 m 560 716 l S Q
+BT /F3 9 Tf 0.39 0.31 0.47 rg 1 0 0 1 52 743 Tm (CLASSMATE  /  FIELD NOTES) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 486 743 Tm (PAGE 2 OF 2) Tj ET
+BT /F2 42 Tf 0.58 0.51 0.65 rg 1 0 0 1 52 663 Tm (02) Tj ET
+BT /F2 25 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 615 Tm (A trace you can check) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 565 Tm (Values: [3, 7, 11, 15, 19, 23, 27]. Target: 23. Start with left = 0 and right =) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 546 Tm (6. The middle index is 3 and the value is 15. Since 15 is smaller than 23, set) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 527 Tm (left = 4.) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 488 Tm (Now left = 4 and right = 6. The middle index is 5 and the value is 23. The) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 469 Tm (target is found at index 5. If the boundaries cross without a match, the) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 450 Tm (example implementation returns -1.) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 411 Tm (Test an empty list, a missing target, and targets at both ends. For repeated) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 392 Tm (values, this version returns a matching index, not necessarily the first) Tj ET
+BT /F1 11 Tf 0.20 0.18 0.24 rg 1 0 0 1 52 373 Tm (matching index.) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 52 69 Tm (Original educational sample by Classmate.) Tj ET
+BT /F1 8 Tf 0.45 0.40 0.49 rg 1 0 0 1 52 53 Tm (Binary search field notes / CS 101 / Search, step by step) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000172 00000 n 
+0000000237 00000 n 
+0000000286 00000 n 
+0000000356 00000 n 
+0000000428 00000 n 
+0000000503 00000 n 
+0000000655 00000 n 
+0000002655 00000 n 
+0000002808 00000 n 
+trailer
+<<
+/Size 11
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+4482
+%%EOF

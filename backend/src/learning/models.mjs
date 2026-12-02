@@ -4,6 +4,7 @@ const ref = { type: mongoose.Schema.Types.ObjectId, required: true };
 const definition = new mongoose.Schema({
   user: ref, key: { type: String, required: true }, title: String,
   origin: { type: String, enum: ['manual', 'generated'], required: true }, studyId: mongoose.Schema.Types.ObjectId,
+  review: { type: mongoose.Schema.Types.Mixed, default: null },
   sourceRevision: Number, selection: mongoose.Schema.Types.Mixed, associations: mongoose.Schema.Types.Mixed,
   questions: { type: [mongoose.Schema.Types.Mixed], required: true, select: false },
   citations: { type: [mongoose.Schema.Types.Mixed], default: [] },
@@ -12,6 +13,9 @@ definition.index({ user: 1, key: 1 }, { unique: true });
 const attempt = new mongoose.Schema({
   user: ref, definition: ref, requestId: { type: String, required: true }, title: String,
   origin: String, studyId: mongoose.Schema.Types.ObjectId, sourceRevision: Number,
+  review: { type: mongoose.Schema.Types.Mixed, default: null },
+  report: { type: mongoose.Schema.Types.Mixed, default: null }, reportRun: { type: mongoose.Schema.Types.Mixed, default: null },
+  comparison: { type: mongoose.Schema.Types.Mixed, default: null },
   selection: mongoose.Schema.Types.Mixed, associations: mongoose.Schema.Types.Mixed,
   questions: { type: [mongoose.Schema.Types.Mixed], required: true, select: false },
   citations: { type: [mongoose.Schema.Types.Mixed], default: [] },

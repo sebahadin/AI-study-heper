@@ -29,6 +29,7 @@ const courseSchema = new mongoose.Schema({
 const courseRefs = () => ({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }], default: [] });
 
 const bookSchema = new mongoose.Schema({
+    catalogKey: { type: String, default: undefined },
     color: { type: String, default: null, validate: value => value === null || /^#[0-9a-f]{6}$/i.test(value) },
     courses: courseRefs(),
     title: { type: String, required: true },
@@ -82,6 +83,8 @@ const noteSchema = new mongoose.Schema({
 
     content: { type: String, required: true },
     contentHtml: { type: String, default: null },
+    noteType: { type: String, enum: ['note', 'book_summary'], default: 'note' },
+    digitizationId: { type: mongoose.Schema.Types.ObjectId, default: null },
     sourceVersion: { type: String, select: false },
     indexing: { type: indexingJobSchema, default: undefined, select: false },
     ...cleanupFields,
@@ -130,6 +133,7 @@ const flashcardSchema = new mongoose.Schema({
 for (const schema of [bookSchema, noteSchema, flashcardSchema]) { schema.index({ user: 1, courses: 1 }); }
 const Course = mongoose.model('Course', courseSchema);
 const User = mongoose.model('User', userSchema);
+bookSchema.index({ user: 1, catalogKey: 1 }, { unique: true, partialFilterExpression: { catalogKey: { $type: 'string' } } });
 const Book = mongoose.model('Book', bookSchema);
 noteSchema.index({ deletedAt: 1, 'indexing.status': 1, 'indexing.availableAt': 1 });
 noteSchema.index({ deletedAt: 1, 'indexing.status': 1, 'indexing.leaseUntil': 1 });

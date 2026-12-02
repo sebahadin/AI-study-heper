@@ -37,6 +37,7 @@ export function BookList() {
 
   }
   return <>
+    <p className="library-discovery-link"><Link className="text-link" to={`/books/discover${courseQuery}`}><Icon name="spark" size={17}/>Discover your next useful book</Link></p>
     <PageHeader eyebrow="Your reading space" title="Books" description="Find a reference, follow an idea, and turn your reading into understanding." />
     <CourseDiscovery kind="books" value={course} onChange={changeCourse} />
     <div className="collection-toolbar"><SearchField label="Search books" value={query} onChange={setQuery} /><label className="filter-select"><span className="sr-only">Filter by category</span><select value={category} onChange={event => setCategory(event.target.value)}><option value="">All categories</option>{categories.map(value => <option key={value}>{value}</option>)}</select></label><span className="collection-count">{filtered.length} {filtered.length === 1 ? 'book' : 'books'}</span></div>

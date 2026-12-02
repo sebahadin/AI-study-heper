@@ -16,8 +16,8 @@ export class LearningRepository {
     if (replay) { if (String(replay.definition) !== String(definition._id)) { invalid('Use a new request to start a different quiz.'); } return replay; }
     const active = await QuizAttempt.findOne({ user, definition: definition._id, status: 'in_progress' }).select('+questions').lean();
     if (active) { return active; }
-    const { title, origin, studyId, sourceRevision, selection, associations, questions, citations } = definition;
-    try { return (await QuizAttempt.create({ user, requestId, definition: definition._id, title, origin, studyId, sourceRevision, selection, associations, questions, citations })).toObject(); }
+    const { title, origin, studyId, sourceRevision, selection, associations, questions, citations, review } = definition;
+    try { return (await QuizAttempt.create({ user, requestId, definition: definition._id, title, origin, studyId, sourceRevision, selection, associations, questions, citations, review })).toObject(); }
     catch (e) {
       if (e.code !== 11000) { throw e; }
       const previous = await QuizAttempt.findOne({ user, requestId }).select('+questions').lean();

@@ -1,3 +1,4 @@
+import { maintainHandwriting } from '../handwriting/service.mjs';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { Document, Note } from '../db.mjs';
@@ -54,6 +55,7 @@ export class IndexMaintenance {
         }
       }
     }
+    removed += await maintainHandwriting(this.storage, now);
     return { queued, removed_objects: removed };
   }
 

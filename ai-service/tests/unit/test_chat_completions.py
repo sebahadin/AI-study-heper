@@ -25,7 +25,7 @@ async def test_every_openai_role_uses_chat_completions_with_structured_output_or
     outputs = {
         'router': {'action': 'respond', 'query': '', 'chunk_ids': [], 'clarification': '', 'response_kind': 'greeting'},
         'study': {'supported': True, 'limitation': '', 'title': 'Cell energy', 'body': 'Mitochondria supply ATP [1].'},
-        'assessment': {'criteria': [{'index': 0, 'points': 1, 'reason': 'The key idea is present.'}], 'feedback': 'Explain one example.'},
+        'assessment': {'outcome': 'graded', 'confidence': 'medium', 'confidenceReason': 'The saved reference supports this result.', 'criteria': [{'index': 0, 'points': 1, 'reason': 'The key idea is present.', 'citationNumbers': []}], 'feedback': 'Explain one example.'},
         'coaching': {'overview': 'Revisit cell energy.', 'focusAreas': [], 'nextSteps': ['Review one note.']},
     }
 

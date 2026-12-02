@@ -333,3 +333,15 @@ a.tag:hover { border-color: var(--primary); color: var(--primary); }
   .course-books-grid:has(> :nth-child(2)):not(:has(> :nth-child(3))) .book-card-body { padding: 27px 24px; }
   .course-books-grid:has(> :nth-child(2)):not(:has(> :nth-child(3))) .category-label { padding-right: 25px; }
 }
+
+.workspace-topbar { gap:12px; }
+.topbar-location { min-width:0; }
+.breadcrumb-current { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.topbar-actions { flex-shrink:0; }
+.workspace-topbar .workspace-logout { min-height:40px; font-size:.8rem; }
+.mobile-navigation .workspace-logout { width:100%; margin-bottom:20px; }
+@media (max-width:540px) {
+  .topbar-location { flex:1; }
+  .workspace-topbar .create-trigger { min-width:40px; padding:10px; font-size:0; gap:0; }
+  .workspace-topbar .workspace-logout { padding:10px; font-size:.75rem; gap:6px; }
+}

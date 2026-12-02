@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { TextStyleKit } from '@tiptap/extension-text-style';
@@ -103,11 +103,23 @@ export function NoteToolbar({ editor }: { editor: Editor }) {
   </div>;
 }
 export function RichTextEditor({ editor, invalid }: { editor: Editor | null; invalid?: boolean }) {
+  const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!editor) { return; }
-    editor.view.dom.setAttribute('aria-invalid', String(Boolean(invalid)));
-    if (invalid) { editor.view.dom.setAttribute('aria-describedby', 'note-content-error'); }
-    else { editor.view.dom.removeAttribute('aria-describedby'); }
+    const root = container.current;
+    if (!root) return;
+    // EditorContent can attach its view after a lazy/Suspense mount. Observe
+    // the actual element rather than accessing an editor view before it exists.
+    const apply = () => {
+      const input = root.querySelector<HTMLElement>('[role="textbox"]');
+      if (!input) return;
+      input.setAttribute('aria-invalid', String(Boolean(invalid)));
+      if (invalid) input.setAttribute('aria-describedby', 'note-content-error');
+      else input.removeAttribute('aria-describedby');
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [editor, invalid]);
-  return <div className={`note-editor-body${invalid ? ' has-error' : ''}`}><EditorContent editor={editor} /></div>;
+  return <div ref={container} className={`note-editor-body${invalid ? ' has-error' : ''}`}><EditorContent editor={editor} /></div>;
 }

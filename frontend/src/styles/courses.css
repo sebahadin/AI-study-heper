@@ -141,7 +141,7 @@
 .dashboard-course > div { min-width: 0; }
 .dashboard-course small { color: var(--course-color); font-size: .75rem; }
 .dashboard-course h4 { font-size: 1rem; line-height: 1.4; margin: 4px 0 9px; font-weight: 550; overflow-wrap: anywhere; }
-.dashboard-course p { color: #9ca6bc; font-size: .75rem; }
+.dashboard-course p { color: var(--muted); font-size: .75rem; }
 .dashboard-course:hover { border-color: var(--course-color); }
 @media (max-width: 1250px) {
   .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
